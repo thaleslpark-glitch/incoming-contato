@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contato Hostil</title>
+<meta name="claude:search" content="Jogo de ação 3D no navegador: defenda uma base na serra contra naves e drones alienígenas pilotando uma torreta antiaérea, um tanque e um helicóptero. Mira pelo mouse, mísseis perseguidores, cenário destrutível que se desfaz em placas. Estilo arcade militar dos anos 90, com campanha e modo de ondas infinitas.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rádio militar tenso, HUD de cabine de 1998
+   IDEA: o próprio jogo 3D é a peça; menus são placas de comando sobre a cena viva
+   PICTURE: a base sob ataque renderizada em tempo real atrás dos menus
+   COLOUR and TYPE: verde-fósforo #a8ffcf sobre vidro escuro, alerta vermelho #ff5a4a; Chakra Petch
+   LAYOUT: coluna de comando à esquerda, cena à direita, HUD nos cantos */
+:root{--hud:#a8ffcf;--hud2:#5fd69a;--warn:#ff5a4a;--gold:#ffd27a;--glass:rgba(4,12,10,.74);--line:rgba(168,255,207,.32)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--hud);font:16px/1.45 "Chakra Petch",system-ui,sans-serif}
+#game{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+.hidden{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#020605;font-size:20px;z-index:50}
+.screen{position:fixed;inset:0;z-index:20;display:flex;pointer-events:none}
+.col{pointer-events:auto;width:min(460px,100%);height:100%;overflow:auto;padding:clamp(20px,4vh,48px) clamp(18px,3vw,40px);background:linear-gradient(90deg,rgba(2,8,7,.92) 0%,rgba(2,8,7,.82) 70%,rgba(2,8,7,0) 100%)}
+.col.wide{width:min(720px,100%)}
+h1{font-size:clamp(40px,6vw,64px);line-height:1;margin:0 0 6px;font-weight:700;color:#e8fff2;text-shadow:0 0 18px rgba(120,255,180,.45)}
+h2{font-size:30px;line-height:1.1;margin:0 0 6px;color:#e8fff2}
+h3{font-size:18px;margin:22px 0 8px;color:var(--gold);font-weight:600}
+.tag{margin:0 0 26px;color:#cfeedd;max-width:40ch}
+.btn{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 16px;min-height:48px;background:var(--glass);border:1px solid var(--line);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));font-size:18px;font-weight:600;transition:background .15s}
+.btn:hover:not(:disabled),.btn:focus-visible{background:rgba(40,110,80,.55);outline:none;border-color:var(--hud)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn small{display:block;font-size:13px;font-weight:400;opacity:.8}
+.btn.go{background:rgba(30,120,80,.7);text-align:center}
+.campo{display:block;margin:8px 0;font-size:14px}.campo input,.campo select,#chatTxt{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px 12px;min-height:44px;background:#06120f;border:1px solid var(--line);color:#e8fff2;font:inherit}.row .campo{flex:1 1 180px}.chk{display:block;margin:8px 0;font-size:14px}
+#salasMsg{min-height:1.5em;margin:8px 0}#salasMsg.bad{color:var(--warn)}.vazio{opacity:.75}
+#salaCfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 10px}#salaCfg.hidden,#salaModoTxt.hidden,#salaAviso.hidden{display:none}
+#cfgVeics{grid-column:1/-1;border:1px solid var(--line);margin:6px 0;padding:6px 10px;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px}
+.vaga{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:9px 12px;margin:5px 0;background:var(--glass);border:1px solid var(--line);font-size:15px}.vaga b{flex:1 1 130px;color:#e8fff2}.vaga.livre{opacity:.5;border-style:dashed}.vaga.eu{border-color:var(--hud)}.vaga .eqA{color:#5fe8ff}.vaga .eqB{color:#ff8a7a}.vaga .ok{color:var(--hud)}.vaga .esp{color:var(--gold)}.vaga .ms{min-width:52px;text-align:right;opacity:.75}.vaga button{padding:4px 10px;background:#2a1210;border:1px solid var(--warn);color:#ffd6cf;font:inherit;font-size:13px;cursor:pointer}
+.vaga .cod{opacity:.6;font-weight:400;font-size:13px;margin-left:6px}.vaga .rep{color:var(--warn)}#contaForm.hidden,#contaOn.hidden,#salasResto.hidden,#btnEsqueci.hidden{display:none}#contaForm .foot{margin-top:8px}#onlineList{max-height:190px;overflow:auto}
+#chat{height:110px;overflow:auto;background:#06120f;border:1px solid var(--line);padding:6px 10px;font-size:14px}#chat p{margin:2px 0;overflow-wrap:anywhere}#chat .sis{opacity:.65}
+.foot{margin-top:28px;font-size:13px;opacity:.65}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row .btn{flex:1 1 140px;width:auto}
+.mis{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.mis .st{font-size:13px;font-weight:400;white-space:nowrap}
+.st.ok{color:var(--hud2)}.st.lock{color:#889}
+.region{border-left:3px solid var(--gold);padding-left:12px;margin-top:18px}
+.region.lock{border-color:#445;opacity:.55}
+.region p{margin:2px 0 6px;font-size:14px;opacity:.8}
+.seg{display:flex;gap:6px;margin:10px 0}.seg button{flex:1;padding:8px;min-height:44px;background:var(--glass);border:1px solid var(--line)}
+.seg button.on{background:rgba(30,120,80,.7);border-color:var(--hud)}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+#briefText{color:#e2f6ea;max-width:60ch}
+ul.objs{padding-left:20px;margin:6px 0}
+table.keys{border-collapse:collapse;width:100%;font-size:15px}
+table.keys td{padding:6px 8px;border-bottom:1px solid var(--line)}
+table.keys td:first-child{color:var(--gold);white-space:nowrap;width:40%}
+#resultStats{display:grid;grid-template-columns:1fr auto;gap:4px 18px;margin:14px 0;font-size:17px}
+#resultStats b{text-align:right;color:#fff}
+#resTier{display:none;align-items:center;gap:16px;margin:10px 0 2px;text-align:left}
+#resTier .tier{flex:none;width:74px;height:74px;display:flex;align-items:center;justify-content:center;font:700 52px Chakra Petch,system-ui,sans-serif;border:3px solid currentColor;border-radius:14px;text-shadow:0 0 14px currentColor}
+#resTier .tier.S{color:#ffd84a}#resTier .tier.A{color:#7dffb0}#resTier .tier.B{color:#d9a066}
+#resTier .why{font-size:14.5px;line-height:1.35;color:#d8efe2}
+#resTier .why b{color:#fff}
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none;text-shadow:0 0 6px rgba(0,0,0,.9)}
+.panel{position:absolute;background:var(--glass);border:1px solid var(--line);padding:10px 14px}
+#obj{left:16px;top:42px;max-width:380px}
+#topRes{position:absolute;left:0;right:0;top:0;height:30px;display:flex;justify-content:center;align-items:center;gap:22px;background:linear-gradient(#4a3520,#2a1d10);border-bottom:2px solid #c9a24a;box-shadow:0 2px 8px #0008;font:700 14px system-ui;color:#f3e2b8;text-shadow:0 1px 2px #000;z-index:3;pointer-events:none}
+#topRes span{display:flex;align-items:center;gap:6px;padding:0 10px;border-left:1px solid #c9a24a55;pointer-events:auto;cursor:pointer}#topRes em{font-style:normal;font-size:11px;color:#ffd27a;background:#0006;border-radius:6px;padding:0 4px}#topRes span:first-child{border-left:0}#topRes b{color:#fff;min-width:34px;text-align:right}#topRes i{font-style:normal;font-size:16px}#topRes small{opacity:.7;font-weight:600}#topRes .low b{color:#ff7a6a}
+.ph{font-size:12px;opacity:.7;margin:0 0 4px}
+#objList{list-style:none;margin:0;padding:0;font-size:15px}
+#objList li.done{color:var(--hud2);text-decoration:line-through;opacity:.8}
+#objList li.bad{color:var(--warn)}
+#radar{position:absolute;right:16px;top:42px;width:180px;height:180px;border-radius:50%;border:1px solid var(--line);background:rgba(2,14,10,.6)}
+#cross{position:absolute;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%)}
+#cross i{position:absolute;background:var(--hud);box-shadow:0 0 4px #000}
+#cross i:nth-child(1){left:22px;top:0;width:2px;height:14px}#cross i:nth-child(2){left:22px;bottom:0;width:2px;height:14px}
+#cross i:nth-child(3){top:22px;left:0;height:2px;width:14px}#cross i:nth-child(4){top:22px;right:0;height:2px;width:14px}
+#cross.hit i{background:#fff}
+#cross.mag i{background:#ff5a4a;box-shadow:0 0 6px #ff3020}#cross.mag{transition:transform .08s}#cross.mag{transform:translate(-50%,-50%) scale(.8)}
+#gunMark{position:absolute;width:18px;height:18px;transform:translate(-50%,-50%);display:none;pointer-events:none}
+#gunMark:before,#gunMark:after{content:"";position:absolute;background:var(--hud2);box-shadow:0 0 3px #000}
+#gunMark:before{left:8px;top:0;width:2px;height:18px}#gunMark:after{top:8px;left:0;height:2px;width:18px}
+#gunMark.ok:before,#gunMark.ok:after{background:#7dff9a}#gunMark.bad:before,#gunMark.bad:after{background:var(--warn)}
+#leadMark{position:absolute;width:14px;height:14px;border:2px solid var(--gold);transform:translate(-50%,-50%) rotate(45deg);display:none;pointer-events:none;box-shadow:0 0 4px #000}
+#aimNote{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--gold);text-shadow:0 0 4px #000;white-space:nowrap}
+#aimNote.bad{color:var(--warn)}
+#lock{position:absolute;width:0;height:0;border:0!important;transform:translate(-50%,-50%);display:none}
+#emk{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}.emk{position:absolute;left:0;top:0;box-sizing:border-box;border:1.5px dashed #a8743f;opacity:.8;display:none;will-change:transform}.emk.mk{border:2.5px solid #ffc23a!important;opacity:1;box-shadow:0 0 8px #ffb84a88}.emk.hot{border-color:#ff4a3a}.emk.pw{border-color:#7fd0ff}.emk.in{border-style:solid;opacity:.9}.emk.sel{border:2px solid #fff;opacity:1;box-shadow:0 0 6px #fff8}
+#lock.soft{border-style:dashed;opacity:.75}#lock.prog{border-color:var(--gold)}
+#lock span{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:12px;color:#fff;text-shadow:0 1px 2px #000;white-space:nowrap;margin-top:22px}
+#status{left:16px;bottom:16px;width:300px}
+#vehName{font-weight:700;color:#e8fff2;margin-bottom:6px}
+.bar{height:10px;background:rgba(255,255,255,.1);margin-top:6px}.bar b{display:block;height:100%;width:100%;background:var(--hud2)}
+.bar.base b{background:var(--gold)}
+#status label{font-size:12px;opacity:.75}
+#weap{right:16px;bottom:16px;width:290px;font-size:15px}
+#weap div{display:flex;justify-content:space-between;gap:10px}
+#radio{position:absolute;left:50%;top:42px;transform:translateX(-50%);width:min(560px,56vw);text-align:center;font-size:16px}
+#radio div{background:var(--glass);margin-bottom:4px;padding:4px 10px;transition:opacity 1s}
+#hint{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);max-width:min(640px,80vw);text-align:center;background:rgba(40,30,0,.72);border:1px solid rgba(255,210,122,.5);color:var(--gold);padding:8px 14px;display:none}
+#banner{position:absolute;left:0;right:0;top:36%;text-align:center;font-size:clamp(32px,5vw,56px);font-weight:700;color:#fff;text-shadow:0 0 20px rgba(120,255,180,.7);display:none}
+#dmg{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(255,0,0,0) 50%,rgba(255,30,10,.55) 100%);opacity:0}
+#tip{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);color:#fff;font-size:15px;display:none}
+#guide{position:fixed;inset:0;z-index:35;display:none;align-items:center;justify-content:center;background:rgba(0,8,6,.55)}
+#guide .card{background:var(--glass);border:1px solid var(--line);padding:18px 22px;width:min(560px,92vw);max-height:90vh;overflow:auto}
+#guide h3{margin:0 0 4px;font-size:20px;color:#e8fff2}#guide p.sub{margin:0 0 10px;opacity:.75;font-size:13px}
+#guide table{width:100%;border-collapse:collapse;font-size:14px}#guide td{padding:5px 6px;border-top:1px solid rgba(255,255,255,.08);vertical-align:top}
+#guide td:first-child{white-space:nowrap;color:var(--gold);font-weight:700;width:1%}
+#guide .btn{margin-top:12px;width:100%}
+#pauseOpts{margin:6px 0 4px;padding:8px 12px;border:1px solid #2a4a50;border-radius:8px;background:#0b1a1ccc;font-size:13px;line-height:1.35}
+#pauseOpts .opt{display:grid;grid-template-columns:1fr auto;gap:0 8px;margin:7px 0 0}#pauseOpts .opt.sub{padding-left:12px}
+#pauseOpts .opt input[type=range]{grid-column:1/3;width:100%;margin:3px 0 0;accent-color:#5ef0a0}
+#pauseOpts .optChk{display:block;margin:7px 0 0;cursor:pointer}#pauseOpts .optChk input{accent-color:#5ef0a0;vertical-align:-2px}
+#sPause .btn{margin:6px 0;padding:8px 14px;min-height:40px;font-size:16px}#sPause .row .btn{margin:6px 0}
+#pauseHint{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;background:var(--glass);border:1px solid var(--line);padding:8px 16px;display:none}
+.lil-gui{--background-color:rgba(4,12,10,.92);--widget-color:#16302a;--hover-color:#1f4339;--focus-color:#2a5a4b;--number-color:#a8ffcf;--string-color:#ffd27a;--font-family:"Chakra Petch",system-ui,sans-serif;--font-size:12px;--title-background-color:#0d2a20;--title-text-color:#e8fff2}
+.lil-gui.root{z-index:40;max-height:100vh;overflow:auto}
+@media(max-width:700px){#radar{width:110px;height:110px}#obj{max-width:42vw;font-size:12px;padding:6px 8px}#radio{top:auto;bottom:150px;width:90vw;font-size:13px}
+#weap{width:46vw;font-size:12px;right:8px;bottom:8px}#status{width:44vw;left:8px;bottom:8px;font-size:12px}#hint{bottom:160px;font-size:13px}#guide td{font-size:12px}}
+</style>
+<script>
+// Alt+Enter: tela cheia em qualquer tela do jogo (carregando, menus, partida, pausa, chat). Fica aqui, antes do main.js,
+// e na fase de captura para funcionar com qualquer campo ou botão em foco, sem o Enter "clicar" nele.
+(() => {
+  const D = document, el = () => D.fullscreenElement || D.webkitFullscreenElement;
+  let t = 0;
+  const aviso = s => {
+    let a = D.getElementById('fsAviso');
+    if (!a) { a = D.createElement('div'); a.id = 'fsAviso'; a.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:99999;background:rgba(4,14,18,.92);color:#cfe;border:1px solid #3a7;border-radius:10px;padding:8px 16px;font:15px Chakra Petch,system-ui,sans-serif;pointer-events:none'; (D.body || D.documentElement).appendChild(a); }
+    a.textContent = s; a.style.display = 'block'; clearTimeout(t); t = setTimeout(() => { a.style.display = 'none'; }, 4000);
+  };
+  const falhou = () => aviso('Este navegador não deixou abrir em tela cheia. Tente F11 ou abra o jogo numa aba normal.');
+  window.telaCheia = async () => {
+    try {
+      if (el()) return void await (D.exitFullscreen || D.webkitExitFullscreen).call(D);
+      const r = D.documentElement, f = r.requestFullscreen || r.webkitRequestFullscreen;
+      if (!f) return falhou();
+      await f.call(r, { navigationUI: 'hide' });
+    } catch (e) { falhou(); }
+  };
+  addEventListener('keydown', e => {
+    if (!e.altKey || e.ctrlKey || e.metaKey || (e.code !== 'Enter' && e.code !== 'NumpadEnter' && e.key !== 'Enter')) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!e.repeat) window.telaCheia();
+  }, true);
+})();
+</script>
+<script>window.CH_SEM_RECARGA = true; // cópia de segurança: mísseis voltam sozinhos em todos os veículos, sem recarga na base</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
+</head>
+<body>
+<div id="loading">Carregando motor 3D…</div>
+<canvas id="game"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="obj" class="panel"><p class="ph" id="misName">Objetivos</p><ul id="objList"></ul></div>
+  <div id="radio"></div>
+  <canvas id="radar" width="360" height="360"></canvas>
+  <div id="cross"><i></i><i></i><i></i><i></i></div>
+  <div id="gunMark"></div>
+  <div id="leadMark"></div>
+  <div id="aimNote"></div>
+  <div id="lock"><span id="lockTxt"></span></div>
+  <div id="status" class="panel">
+    <div id="vehName"></div>
+    <div class="bar"><b id="hpBar"></b></div><label id="hpLbl">Blindagem</label>
+    <div class="bar base"><b id="baseBar"></b></div><label id="baseLbl">Integridade da base</label>
+  </div>
+  <div id="weap" class="panel"><div id="w1"></div><div id="w2"></div><div id="w3"></div><div id="spd"></div></div>
+  <div id="hint"></div>
+  <div id="tip"></div>
+  <div id="banner"></div>
+  <div id="dmg"></div>
+</div>
+<div id="guide"><div class="card"><h3 id="guideTitle"></h3><p class="sub" id="guideSub"></p><table id="guideRows"></table><button class="btn" id="guideOk">Entendi, começar (Enter)</button></div></div>
+<div id="pauseHint">Editor aberto, jogo pausado. Clique na cena para voltar a jogar (G fecha o editor).</div>
+
+<section id="sMenu" class="screen"><div id="menuAi" style="position:absolute;right:14px;bottom:10px;font-size:11px;color:#9fe;opacity:.7;letter-spacing:.5px;pointer-events:none"></div><div class="col">
+  <h1>CONTATO HOSTIL</h1>
+  <p class="tag">A frota Ossari chegou à Terra. Assuma a torreta, o tanque e o helicóptero e segure a linha.</p>
+  <button class="btn" data-go="sCampaign">Campanha<small>Regiões em sequência, uma missão por vez</small></button>
+  <button class="btn" data-go="sArcade">Arcade<small>Ondas infinitas, escolha o veículo</small></button>
+  <button class="btn" data-moba="1" id="btnMoba">MOBA · 3 contra 3<small>3 pistas, ondas de robôs, você e 2 aliados contra 3 pilotos-robô</small></button>
+  <button class="btn" data-moba="2" id="btnMoba2">MOBA · 2 contra 2<small>2 pistas e uma travessa com torre neutra no meio</small></button>
+  <button class="btn" data-moba="5" id="btnMoba5">MOBA · Fortaleza 3 contra 2<small>3 atacam, 2 defendem com torres a mais: 12 minutos</small></button>
+  <button class="btn" data-moba="3" id="btnMoba3">MOBA · 3 bases<small>Uma pista por base, batalha no meio e caminhos para as outras duas</small></button>
+  <button class="btn" data-moba="4" id="btnMoba4">MOBA · Alianças<small>4 equipes que se aliam e se traem</small></button>
+  <button class="btn" id="btnSalas">Multijogador<small>Salas para 2 ou 4 jogadores: campanha em conjunto ou MOBA</small></button>
+  <button class="btn" data-act="gfx">Editor de gráficos e iluminação<small>Sombras, cor da luz base, céu, neblina, brilho</small></button>
+  <button class="btn" data-go="sHelp">Controles</button>
+  <button class="btn" data-act="ctrl" id="btnCtrl">Modo de controle: Fácil<small>Clique para alternar entre Fácil e Clássico</small></button>
+  <p class="foot"><b>Alt+Enter</b>: tela cheia (vale em qualquer tela). Protótipo 0.1. Jogo original inspirado nos shooters 3D de ação do fim dos anos 90.</p>
+</div></section>
+
+<section id="sSalas" class="screen hidden"><div class="col wide">
+  <h2>Multijogador</h2>
+  <form id="contaForm">
+    <label class="campo">Nick (nome da conta) <input id="nick" name="username" maxlength="16" autocomplete="username" placeholder="Como os outros vão ver você"></label>
+    <label class="campo">Senha <input id="senha" name="password" type="password" maxlength="64" autocomplete="current-password" placeholder="Pelo menos 6 caracteres"></label>
+    <button class="btn go" id="btnConta" type="submit">Criar conta e entrar</button>
+    <button class="btn hidden" id="btnEsqueci" type="button">Esqueci a senha<small>Apaga esta conta deste PC para criar de novo</small></button>
+    <p class="foot">A conta fica salva neste navegador e entra sozinha no próximo acesso. A senha não é enviada pela internet. Em outro PC ou navegador, crie a conta de novo.</p>
+  </form>
+  <div id="contaOn" class="vaga eu hidden"><b id="contaNome"></b><span class="ok">Conectado</span><button id="btnContaSai" type="button">Trocar de conta</button></div>
+  <p id="salasMsg" role="status"></p>
+  <h3 id="onlineTit">Jogadores online</h3><div id="onlineList"></div>
+  <div id="salasResto">
+  <h3>Salas abertas</h3><div id="salasList"></div>
+  <h3>Criar sala</h3>
+  <label class="campo">Nome da sala <input id="salaNome" maxlength="28" autocomplete="off" placeholder="Opcional"></label>
+  <button class="btn go" id="btnCria">Criar sala</button>
+  </div>
+  <button class="btn" id="btnSalasVolta">Voltar</button>
+  <p class="foot">A conexão é direta entre os PCs: o endereço de internet de cada um fica visível para quem está na mesma sala. A lista de salas usa servidores públicos gratuitos; o seu nick, se você está online e o nome da sala aparecem nela para qualquer jogador.</p>
+</div></section>
+
+<section id="sSala" class="screen hidden"><div class="col wide">
+  <h2 id="salaTit">Sala</h2>
+  <p><span id="salaModoTxt"></span></p>
+  <p id="salaAviso">Seu amigo abre o jogo, clica em Multijogador e depois na sua sala.</p>
+  <div id="salaCfg"><label class="campo">Modo <select id="cfgModo"></select></label><label class="campo">Missão <select id="cfgMis"></select></label><label class="campo">Mapa <select id="cfgMapa"></select></label><label class="campo">Clima e luz <select id="cfgClima"></select></label><label class="campo">Jogadores <select id="cfgMax"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label><fieldset id="cfgVeics"><legend>Veículos liberados</legend></fieldset></div>
+  <h3>Jogadores</h3><div id="salaJog"></div>
+  <div class="row"><label class="campo">Meu veículo <select id="meuVeic"></select></label><label class="campo">Minha equipe <select id="meuEq"><option value="A">Equipe A</option><option value="B">Equipe B</option><option value="C">Equipe C</option></select></label></div>
+  <p id="salaDica"></p>
+  <div id="chat" aria-live="polite"></div><input id="chatTxt" maxlength="160" autocomplete="off" aria-label="Mensagem" placeholder="Escreva e aperte Enter">
+  <button class="btn go" id="btnSalaGo">Começar a partida</button>
+  <button class="btn" id="btnSalaSai">Sair da sala</button>
+</div></section>
+
+<section id="sCampaign" class="screen hidden"><div class="col wide">
+  <h2>Campanha</h2>
+  <div class="seg"><button class="on">Ação</button><button disabled title="Em breve">Tática (em breve)</button></div>
+  <div id="diffBox" style="margin:8px 0 10px;padding:8px 12px;border:1px solid #2a4a50;border-radius:8px;background:#0b1a1ccc;font-size:13px;line-height:1.6">
+    <b>Dificuldade</b> <span id="diffLbl" style="opacity:.8"></span><br>
+    Auxiliares (IA) matam sozinhos: <b id="diffAllyV"></b><br><input id="diffAlly" type="range" min="0" max="90" step="5" style="width:100%">
+    Habilidade dos inimigos: <b id="diffEnemyV"></b><br><input id="diffEnemy" type="range" min="50" max="160" step="5" style="width:100%">
+  </div>
+  <div id="campList"></div>
+  <button class="btn" data-go="sMenu">Voltar</button>
+</div></section>
+
+<section id="sArcade" class="screen hidden"><div class="col">
+  <h2>Arcade</h2>
+  <p class="tag">Defenda a base contra ondas cada vez maiores. Atire nos orbes para pegar bônus.</p>
+  <button class="btn" data-arcade="turret">Torreta AA Tupã<small>Fixa, canhão rápido e mísseis SAM</small></button>
+  <button class="btn" data-arcade="tank">Tanque Jaguar<small>Míssil reto pelo canhão e lança-mísseis no teto</small></button>
+  <button class="btn" data-arcade="heli">Helicóptero Harpia<small>Canhão 30mm e foguetes guiados</small></button>
+  <button class="btn" data-arcade="all">Todos os veículos<small>Os 10 veículos (teclas 1–9 e 0), pista com caças e disco coletando recursos</small></button>
+  <p id="arcadeBest" class="foot"></p>
+  <button class="btn" data-go="sMenu">Voltar</button>
+</div></section>
+
+<section id="sBrief" class="screen hidden"><div class="col wide">
+  <p class="ph" id="briefMeta"></p>
+  <h2 id="briefTitle"></h2>
+  <p id="briefText"></p>
+  <h3>Objetivos</h3><ul class="objs" id="briefObjs"></ul>
+  <h3>Veículos</h3><p id="briefVeh"></p>
+  <div class="row"><button class="btn go" id="btnStart">Iniciar missão</button><button class="btn" data-go="sCampaign">Voltar</button></div>
+</div></section>
+
+<section id="sPause" class="screen hidden"><div class="col">
+  <h2>Pausa</h2>
+  <p class="tag" id="pauseMis"></p>
+  <button class="btn go" id="btnResume">Continuar</button>
+  <div id="pauseOpts">
+    <b>Opções</b> <small style="opacity:.7">(valem na hora e ficam salvas) · Alt+Enter: tela cheia</small>
+    <div class="opt"><span>Volume</span><b id="volV"></b><input id="volR" type="range" min="0" max="100" step="5"></div>
+    <div class="opt"><span>Dificuldade</span><b id="pDiffLbl"></b></div>
+    <div class="opt sub"><span>Auxiliares (IA) matam sozinhos</span><b id="pAllyV"></b><input id="pAlly" type="range" min="0" max="90" step="5"></div>
+    <div class="opt sub"><span>Habilidade dos inimigos</span><b id="pEnemyV"></b><input id="pEnemy" type="range" min="50" max="160" step="5"></div>
+    <div class="opt"><span>Sensibilidade do mouse</span><b id="sensV"></b><input id="sensR" type="range" min="5" max="60" step="1"></div>
+    <label class="optChk"><input type="checkbox" id="invY"> Inverter o eixo Y do mouse</label>
+    <label class="optChk"><input type="checkbox" id="flaresChk"> Estrelas nas luzes e nos tiros</label>
+  </div>
+  <button class="btn" data-act="ctrl">Modo de controle: Fácil</button>
+  <button class="btn" data-act="gfx">Editor de gráficos e iluminação</button>
+  <div class="row"><button class="btn" id="btnRestart">Reiniciar missão</button><button class="btn" id="btnQuit">Sair para o menu</button></div>
+</div></section>
+
+<section id="sResult" class="screen hidden"><div class="col">
+  <h2 id="resTitle"></h2>
+  <p class="tag" id="resText"></p>
+  <div id="resTier"><div class="tier" id="resTierL">S</div><div class="why" id="resTierW"></div></div>
+  <div id="resultStats"></div>
+  <button class="btn go" id="btnNext">Próxima missão</button>
+  <button class="btn" id="btnRetry">Jogar de novo</button>
+  <button class="btn" id="btnResMenu">Menu principal</button>
+</div></section>
+
+<section id="sHelp" class="screen hidden"><div class="col wide">
+  <h2>Controles</h2>
+  <div class="seg" id="ctrlSeg"><button data-ctrl="Fácil">Fácil</button><button data-ctrl="Clássico">Clássico</button></div>
+  <table class="keys">
+    <tr><td>Alt + Enter</td><td>Tela cheia: liga e desliga em qualquer tela do jogo</td></tr>
+    <tr><td>Mouse</td><td>Câmera e mira, sempre (não precisa clicar). O veículo vira sozinho para onde você olha</td></tr>
+    <tr><td>Clique esquerdo</td><td>Arma principal (atira onde está a mira; a cruz pequena mostra para onde a arma aponta de verdade)</td></tr>
+    <tr><td>Segurar clique direito (ou E)</td><td>Mísseis/foguetes: segure com o alvo na mira até travar e solte para disparar. Toque rápido dispara no alvo mais alinhado. Todos perseguem o alvo</td></tr>
+    <tr><td>W A S D ou setas</td><td>Tanque e helicóptero: andar para onde a câmera olha (W frente, S ré, A/D para os lados)</td></tr>
+    <tr><td>Roda do mouse</td><td>Helicóptero: subir ▲ / descer ▼ (cada clique muda 8 m a altitude-alvo, e ele mantém a altura sozinho). Nos outros veículos: zoom</td></tr>
+    <tr><td>Espaço · C</td><td>Helicóptero: subir · descer sem a roda · Tanque: Espaço é freio de mão</td></tr>
+    <tr><td>Page Up · Page Down</td><td>Helicóptero: subir · descer (atalho de teclado para a altitude)</td></tr>
+    <tr><td>Shift</td><td>Helicóptero: turbo para frente</td></tr>
+    <tr><td>H</td><td>Mostra de novo o guia de controles do veículo atual</td></tr>
+    <tr><td>Z</td><td>Zoom (no helicóptero, o zoom fica só no Z)</td></tr>
+    <tr><td>Q</td><td>Tanque: mira automática no alvo sob a mira (a torre persegue sozinha)</td></tr>
+    <tr class="m-facil"><td>Assistência de mira</td><td>Alvo perto do centro puxa o tiro e já calcula onde ele vai estar; o losango dourado mostra onde atirar (ajuste no editor G → Controles)</td></tr>
+    <tr class="m-classico"><td>A / D (Clássico)</td><td>Tanque: A e D giram o casco; W e S aceleram e dão ré no eixo do casco</td></tr>
+    <tr><td>Controle (Xbox)</td><td>Analógico esq. anda · dir. mira · RT atira · LT/RB secundária · A/B sobe/desce · Y troca veículo · X câmera · Start pausa</td></tr>
+    <tr><td>F</td><td>Trocar para o veículo mais próximo (quando houver)</td></tr>
+    <tr><td>V</td><td>Visão: interna, atrás ou afastada (cada veículo lembra a sua; a torre começa na interna)</td></tr>
+    <tr><td>L</td><td>Holofote da câmera (os faróis dos veículos e o holofote da torre ficam no editor G)</td></tr>
+    <tr><td>G</td><td>Editor de gráficos e iluminação</td></tr>
+    <tr><td>Esc</td><td>Pausa</td></tr>
+  </table>
+  <button class="btn" id="btnHelpBack">Voltar</button>
+</div></section>
+
+<script type="module" src="./main.js?v=20261220a"></script><!-- ?v= muda a cada publicação: index.html e main.js chegam sempre juntos -->
+</body>
+</html>
